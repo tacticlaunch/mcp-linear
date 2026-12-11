@@ -21,11 +21,13 @@ export interface MCPToolDefinition {
     properties: Record<string, any>;
     required?: string[];
     anyOf?: Array<{ required: string[] }>;
+    oneOf?: Array<{ required: string[] }>;
   };
   output_schema: {
     type: string;
     properties?: Record<string, any>;
     items?: any;
+    required?: string[];
   };
   annotations: ToolAnnotations;
 }

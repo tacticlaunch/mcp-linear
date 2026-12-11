@@ -1,6 +1,7 @@
 import { LinearService } from '../../services/linear-service.js';
 import {
   handleGetIssues,
+  handleListIssues,
   handleGetIssueById,
   handleGetCustomFields,
   handleGetIssueCustomFields,
@@ -154,6 +155,7 @@ import {
 } from './view-handlers.js';
 import {
   handleGetTeams,
+  handleGetTeam,
   handleGetWorkflowStates,
   handleCreateWorkflowState,
   handleUpdateWorkflowState,
@@ -294,6 +296,7 @@ export function registerToolHandlers(
 
     // Team tools
     linear_getTeams: handleGetTeams(linearService),
+    linear_getTeam: handleGetTeam(linearService),
     linear_getWorkflowStates: handleGetWorkflowStates(linearService),
     linear_createWorkflowState: handleCreateWorkflowState(linearService),
     linear_updateWorkflowState: handleUpdateWorkflowState(linearService),
@@ -447,6 +450,7 @@ export function registerToolHandlers(
 
     // Issue tools
     linear_getIssues: handleGetIssues(linearService),
+    linear_listIssues: handleListIssues(linearService),
     linear_getIssueById: handleGetIssueById(linearService),
     linear_getCustomFields: handleGetCustomFields(linearService),
     linear_getIssueCustomFields: handleGetIssueCustomFields(linearService),
@@ -489,6 +493,7 @@ export function registerToolHandlers(
 // Export all handlers individually
 export {
   handleGetIssues,
+  handleListIssues,
   handleGetIssueById,
   handleGetCustomFields,
   handleGetIssueCustomFields,
@@ -505,6 +510,7 @@ export {
   handleGetProjectById,
   handleCreateProject,
   handleGetTeams,
+  handleGetTeam,
   handleGetWorkflowStates,
   handleCreateWorkflowState,
   handleUpdateWorkflowState,

@@ -6,6 +6,7 @@ import {
   isCreateTeamArgs,
   isCreateTeamLabelArgs,
   isCreateWorkflowStateArgs,
+  isGetTeamArgs,
   isGetTeamLabelsArgs,
   isGetTeamMembershipsArgs,
   isGetWorkflowStatesArgs,
@@ -207,6 +208,18 @@ export function handleCreateTeamLabel(linearService: LinearService) {
       return await linearService.createTeamLabel(args);
     } catch (error) {
       logError('Error creating team label', error);
+      throw error;
+    }
+  };
+}
+
+export function handleGetTeam(linearService: LinearService) {
+  return async (args: unknown) => {
+    try {
+      if (!isGetTeamArgs(args)) throw new Error('Invalid arguments for getTeam');
+      return await linearService.getTeam(args);
+    } catch (error) {
+      logError('Error in getTeam', error);
       throw error;
     }
   };

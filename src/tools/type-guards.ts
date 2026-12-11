@@ -20,6 +20,37 @@ type JSONGuardValue =
   | JSONGuardValue[]
   | { [key: string]: JSONGuardValue };
 
+export function isGetTeamArgs(args: unknown): args is { id?: string; key?: string } {
+  if (typeof args !== 'object' || args === null || Array.isArray(args)) return false;
+  const value = args as Record<string, unknown>;
+  return (
+    'id' in value !== 'key' in value &&
+    (!('id' in value) || isNonEmptyString(value.id)) &&
+    (!('key' in value) || isNonEmptyString(value.key))
+  );
+}
+
+export function isListIssuesArgs(args: unknown): args is {
+  teamId?: string;
+  parentIds?: string[];
+  limit?: number;
+  after?: string;
+  includeArchived?: boolean;
+} {
+  if (typeof args !== 'object' || args === null || Array.isArray(args)) return false;
+  const value = args as Record<string, unknown>;
+  return (
+    (!('teamId' in value) || isNonEmptyString(value.teamId)) &&
+    (!('parentIds' in value) ||
+      (Array.isArray(value.parentIds) &&
+        value.parentIds.length > 0 &&
+        value.parentIds.every(isNonEmptyString))) &&
+    (!('limit' in value) || (isPositiveInteger(value.limit) && value.limit <= 250)) &&
+    (!('after' in value) || isNonEmptyString(value.after)) &&
+    (!('includeArchived' in value) || typeof value.includeArchived === 'boolean')
+  );
+}
+
 /**
  * Type guard for linear_getIssues tool arguments
  */

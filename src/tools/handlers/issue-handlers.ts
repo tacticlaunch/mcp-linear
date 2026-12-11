@@ -16,6 +16,7 @@ import {
   isGetIssueHistoryArgs,
   isGetIssuesArgs,
   isRemoveIssueLabelArgs,
+  isListIssuesArgs,
   isSearchIssuesArgs,
   isSetIssuePriorityArgs,
   isSubscribeToIssueArgs,
@@ -445,6 +446,18 @@ export function handleGetComments(linearService: LinearService) {
       return await linearService.getComments(args);
     } catch (error) {
       logError('Error getting comments', error);
+      throw error;
+    }
+  };
+}
+
+export function handleListIssues(linearService: LinearService) {
+  return async (args: unknown) => {
+    try {
+      if (!isListIssuesArgs(args)) throw new Error('Invalid arguments for listIssues');
+      return await linearService.listIssues(args);
+    } catch (error) {
+      logError('Error in listIssues', error);
       throw error;
     }
   };

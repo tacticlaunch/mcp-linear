@@ -356,3 +356,28 @@ export const createTeamLabelToolDefinition: MCPToolDefinition = {
   },
   output_schema: teamLabelOutputSchema,
 };
+
+export const getTeamToolDefinition: MCPToolDefinition = {
+  name: 'linear_getTeam',
+  annotations: readOnlyToolAnnotations(),
+  description:
+    'Get one team by ID or exact key, including its authoritative issue count (excluding archived issues). Provide exactly one selector.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', minLength: 1, description: 'Team ID; omit when using key' },
+      key: { type: 'string', minLength: 1, description: 'Exact team key; omit when using id' },
+    },
+    oneOf: [{ required: ['id'] }, { required: ['key'] }],
+  },
+  output_schema: {
+    type: 'object',
+    properties: {
+      id: { type: 'string' },
+      key: { type: 'string' },
+      name: { type: 'string' },
+      issueCount: { type: 'integer', minimum: 0 },
+    },
+    required: ['id', 'key', 'name', 'issueCount'],
+  },
+};

@@ -1191,3 +1191,59 @@ export const getCommentsToolDefinition: MCPToolDefinition = {
     },
   },
 };
+
+export const listIssuesToolDefinition: MCPToolDefinition = {
+  name: 'linear_listIssues',
+  annotations: readOnlyToolAnnotations(),
+  description:
+    'List one cursor-paginated page of issues. Follow pageInfo.endCursor while hasNextPage is true. Optional team and parent filters intersect; omit teamId to find children across all accessible teams. Archived issues are excluded by default.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      teamId: { type: 'string', minLength: 1 },
+      parentIds: { type: 'array', minItems: 1, items: { type: 'string', minLength: 1 } },
+      limit: { type: 'integer', minimum: 1, maximum: 250, description: 'Page size (default: 50)' },
+      after: {
+        type: 'string',
+        minLength: 1,
+        description: 'Opaque endCursor from the preceding page',
+      },
+      includeArchived: { type: 'boolean', description: 'Include archived issues (default: false)' },
+    },
+  },
+  output_schema: {
+    type: 'object',
+    properties: {
+      nodes: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            identifier: { type: 'string' },
+            title: { type: 'string' },
+            parent: {
+              type: ['object', 'null'],
+              properties: { id: { type: 'string' } },
+              required: ['id'],
+            },
+            state: {
+              type: ['object', 'null'],
+              properties: { type: { type: 'string' } },
+              required: ['type'],
+            },
+            updatedAt: { type: 'string' },
+            team: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] },
+          },
+          required: ['id', 'identifier', 'title', 'parent', 'state', 'updatedAt', 'team'],
+        },
+      },
+      pageInfo: {
+        type: 'object',
+        properties: { hasNextPage: { type: 'boolean' }, endCursor: { type: ['string', 'null'] } },
+        required: ['hasNextPage', 'endCursor'],
+      },
+    },
+    required: ['nodes', 'pageInfo'],
+  },
+};

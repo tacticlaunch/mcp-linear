@@ -3571,6 +3571,27 @@ export class LinearService {
     );
   }
 
+  async getTeam(args: { id?: string; key?: string }) {
+    let team: Team;
+    if (args.id) {
+      team = await this.client.team(args.id);
+    } else {
+      const teams = await this.client.teams({ first: 2, filter: { key: { eq: args.key! } } });
+      if (
+        teams.nodes.length !== 1 ||
+        teams.pageInfo.hasNextPage ||
+        teams.nodes[0].key !== args.key
+      ) {
+        throw new Error('Team key must match exactly one accessible team');
+      }
+      team = teams.nodes[0];
+    }
+    if (!Number.isInteger(team.issueCount) || team.issueCount < 0) {
+      throw new Error('Linear returned an invalid team issue count');
+    }
+    return { id: team.id, key: team.key, name: team.name, issueCount: team.issueCount };
+  }
+
   async getTeams() {
     const teams = await this.client.teams();
     return teams.nodes.map((team) => ({
@@ -5842,6 +5863,62 @@ export class LinearService {
     return this.normalizeFavoriteMutationPayload(response[plan.mutationField.name] ?? {});
   }
 
+  async listIssues(args: {
+    teamId?: string;
+    parentIds?: string[];
+    limit?: number;
+    after?: string;
+    includeArchived?: boolean;
+  }) {
+    const filter: LinearDocument.IssueFilter = {};
+    if (args.teamId) filter.team = { id: { eq: args.teamId } };
+    if (args.parentIds) filter.parent = { id: { in: args.parentIds } };
+    // SDK Issue.state and Issue.team getters each fetch a separate entity.
+    // Select these relations in one connection query to keep pagination one request per page.
+    const response = await this.requestGraphQL<{
+      issues: {
+        nodes: Array<{
+          id: string;
+          identifier: string;
+          title: string;
+          parent: { id: string } | null;
+          state: { type: string } | null;
+          updatedAt: string;
+          team: { key: string };
+        }>;
+        pageInfo: { hasNextPage: boolean; endCursor?: string | null };
+      };
+    }>(
+      `query ListIssuesPage($first: Int!, $after: String, $includeArchived: Boolean!, $filter: IssueFilter) {
+        issues(first: $first, after: $after, includeArchived: $includeArchived, filter: $filter) {
+          nodes { id identifier title parent { id } state { type } updatedAt team { key } }
+          pageInfo { hasNextPage endCursor }
+        }
+      }`,
+      {
+        first: args.limit ?? 50,
+        after: args.after,
+        includeArchived: args.includeArchived ?? false,
+        filter,
+      },
+    );
+    const issues = response.issues;
+    const pageInfo = issues?.pageInfo;
+    if (
+      !Array.isArray(issues?.nodes) ||
+      !pageInfo ||
+      typeof pageInfo.hasNextPage !== 'boolean' ||
+      (pageInfo.endCursor != null && typeof pageInfo.endCursor !== 'string') ||
+      (pageInfo.hasNextPage && !pageInfo.endCursor?.trim())
+    ) {
+      throw new Error('Linear returned an invalid issue connection');
+    }
+    return {
+      nodes: issues.nodes,
+      pageInfo: { hasNextPage: pageInfo.hasNextPage, endCursor: pageInfo.endCursor ?? null },
+    };
+  }
+
   async getIssues(limit = 25) {
     const issues = await this.client.issues({ first: limit });
     return Promise.all(
@@ -7097,12 +7174,15 @@ export class LinearService {
         throw new Error(`Issue with ID ${issueId} not found`);
       }
 
-      // Archive the issue
-      await issue.archive();
-
+      const payload = await issue.archive();
+      if (typeof payload?.success !== 'boolean') {
+        throw new Error('Linear returned an invalid archive acknowledgement');
+      }
       return {
-        success: true,
-        message: `Issue ${issue.identifier} has been archived`,
+        success: payload.success,
+        message: payload.success
+          ? `Issue ${issue.identifier} has been archived`
+          : `Issue ${issue.identifier} was not archived`,
       };
     } catch (error) {
       console.error('Error archiving issue:', error);

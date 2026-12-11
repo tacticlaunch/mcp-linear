@@ -1,6 +1,7 @@
 import { MCPToolDefinition } from '../../types.js';
 import {
   getIssuesToolDefinition,
+  listIssuesToolDefinition,
   getIssueByIdToolDefinition,
   getCustomFieldsToolDefinition,
   getIssueCustomFieldsToolDefinition,
@@ -137,6 +138,7 @@ import {
 } from './template-tools.js';
 import {
   getTeamsToolDefinition,
+  getTeamToolDefinition,
   getWorkflowStatesToolDefinition,
   createWorkflowStateToolDefinition,
   updateWorkflowStateToolDefinition,
@@ -182,6 +184,7 @@ export const allToolDefinitions: MCPToolDefinition[] = [
 
   // Team tools
   getTeamsToolDefinition,
+  getTeamToolDefinition,
   getWorkflowStatesToolDefinition,
   createWorkflowStateToolDefinition,
   updateWorkflowStateToolDefinition,
@@ -305,6 +308,7 @@ export const allToolDefinitions: MCPToolDefinition[] = [
 
   // Issue tools
   getIssuesToolDefinition,
+  listIssuesToolDefinition,
   getIssueByIdToolDefinition,
   getCustomFieldsToolDefinition,
   getIssueCustomFieldsToolDefinition,
@@ -346,6 +350,7 @@ export const allToolDefinitions: MCPToolDefinition[] = [
 // Export all tool definitions individually
 export {
   getIssuesToolDefinition,
+  listIssuesToolDefinition,
   getIssueByIdToolDefinition,
   getCustomFieldsToolDefinition,
   getIssueCustomFieldsToolDefinition,
@@ -362,6 +367,7 @@ export {
   getProjectByIdToolDefinition,
   createProjectToolDefinition,
   getTeamsToolDefinition,
+  getTeamToolDefinition,
   getWorkflowStatesToolDefinition,
   createWorkflowStateToolDefinition,
   updateWorkflowStateToolDefinition,

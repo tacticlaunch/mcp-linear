@@ -50,6 +50,7 @@ These are reusable MCP prompt templates exposed by the server for PM-oriented Li
 
 | Tool Name                     | Description                     | Status         |
 | ----------------------------- | ------------------------------- | -------------- |
+| `linear_getTeam` | Get one team by ID or exact key, including its unarchived issue count | ✅ Implemented |
 | `linear_getTeams`             | Get a list of teams from Linear | ✅ Implemented |
 | `linear_updateTeam`           | Update team settings            | ✅ Implemented |
 | `linear_getTeamMemberships`   | Get team memberships            | ✅ Implemented |
@@ -124,6 +125,7 @@ These are MCP-server observability helpers for tool-only clients.
 
 | Tool Name                 | Description                                              | Status         |
 | ------------------------- | -------------------------------------------------------- | -------------- |
+| `linear_listIssues` | Page through issues with optional team or parent-ID filters | ✅ Implemented |
 | `linear_getIssues`        | Get a list of recent issues from Linear                  | ✅ Implemented |
 | `linear_getIssueById`     | Get a specific issue by ID or identifier (e.g., ABC-123) | ✅ Implemented |
 | `linear_searchIssues`     | Search for issues with various filters                   | ✅ Implemented |
@@ -588,3 +590,21 @@ When implementing new tools, follow these steps:
 - 🔄 In Progress: Tool is currently being implemented
 - 📝 Planned: Tool is planned for future implementation
 - ❓ Under Consideration: Tool is being considered, but not yet planned
+
+### Cursor-paginated issue reads
+
+`linear_listIssues` returns `{nodes, pageInfo: {hasNextPage, endCursor}}`. Send
+`after: endCursor` on the next call until `hasNextPage` is false; a short page does
+not imply completion. `limit` defaults to 50 and accepts integers from 1 to 250.
+`includeArchived` defaults to false. Results contain issue IDs, identifiers,
+titles, parent IDs, state types, update timestamps and team keys.
+
+Optional `teamId` and nonempty `parentIds` filters intersect. To enumerate children
+across teams, supply `parentIds` without `teamId`. Pagination covers only data the
+current identity can access; it does not grant access or provide a frozen snapshot.
+Existing `linear_getIssues` and `linear_searchIssues` array responses are unchanged.
+
+`linear_getTeam` accepts exactly one of `id` or `key` and returns the SDK's
+`issueCount`, excluding archived issues. An unknown or nonunique key fails rather
+than selecting an arbitrary team. `linear_archiveIssue` reports Linear's actual
+success acknowledgement; a false or malformed acknowledgement is not success.
