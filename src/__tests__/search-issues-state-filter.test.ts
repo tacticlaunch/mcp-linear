@@ -48,4 +48,21 @@ describe('searchIssues state filter', () => {
     expect(workflowStates).toHaveBeenCalledWith({ first: 250, filter: undefined });
     expect(issues.mock.calls[0][0].filter.state).toEqual({ id: { in: ['a', 'b'] } });
   });
+
+  it.each([
+    ['no name matches', ['Canceled'], 'Canceled'],
+    ['only some names match', ['Done', 'Canceled', 'Blocked'], 'Canceled, Blocked'],
+  ])('rejects the search when %s', async (_case, states, unknown) => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { service, issues } = createService([
+      { id: 'a', name: 'Done' },
+      { id: 'b', name: 'Done' },
+      { id: 'c', name: 'Todo' },
+    ]);
+
+    await expect(service.searchIssues({ states })).rejects.toThrow(
+      `Unknown workflow state(s): ${unknown}. Valid states: Done, Todo`,
+    );
+    expect(issues).not.toHaveBeenCalled();
+  });
 });

@@ -6062,14 +6062,19 @@ export class LinearService {
         // Map state names to IDs, across all teams when there is no teamId
         const workflowStates = await this.getWorkflowStates(args.teamId);
         const wanted = new Set(args.states.map((name) => name.toLowerCase()));
-        const stateIds = workflowStates
-          .filter((state) => wanted.has(state.name.toLowerCase()))
-          .map((state) => state.id);
+        const matching = workflowStates.filter((state) => wanted.has(state.name.toLowerCase()));
 
-        // If we found matching state IDs, filter by them
-        if (stateIds.length > 0) {
-          filter.state = { id: { in: stateIds } };
+        // An unmatched name must not widen the search, so reject it
+        const known = new Set(matching.map((state) => state.name.toLowerCase()));
+        const unknown = args.states.filter((name) => !known.has(name.toLowerCase()));
+        if (unknown.length > 0) {
+          const valid = [...new Set(workflowStates.map((state) => state.name))];
+          throw new Error(
+            `Unknown workflow state(s): ${unknown.join(', ')}. Valid states: ${valid.join(', ') || 'none'}`,
+          );
         }
+
+        filter.state = { id: { in: matching.map((state) => state.id) } };
       }
 
       // Handle text search
