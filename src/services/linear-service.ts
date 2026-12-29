@@ -6059,47 +6059,22 @@ export class LinearService {
 
       // Handle state filtering
       if (args.states && args.states.length > 0) {
-        // First, get all workflow states to map names to IDs if needed
-        let stateIds: string[] = [];
+        // Map state names to IDs, across all teams when there is no teamId
+        const workflowStates = await this.getWorkflowStates(args.teamId);
+        const wanted = new Set(args.states.map((name) => name.toLowerCase()));
+        const matching = workflowStates.filter((state) => wanted.has(state.name.toLowerCase()));
 
-        if (args.teamId) {
-          // If we have a teamId, get workflow states for that team
-          const workflowStates = await this.getWorkflowStates(args.teamId);
-
-          // Map state names to IDs
-          for (const stateName of args.states) {
-            const matchingState = workflowStates.find(
-              (state) => state.name.toLowerCase() === stateName.toLowerCase(),
-            );
-
-            if (matchingState) {
-              stateIds.push(matchingState.id);
-            }
-          }
-        } else {
-          // If no teamId, we need to get all teams and their workflow states
-          const teams = await this.getTeams();
-
-          for (const team of teams) {
-            const workflowStates = await this.getWorkflowStates(team.id);
-
-            // Map state names to IDs
-            for (const stateName of args.states) {
-              const matchingState = workflowStates.find(
-                (state) => state.name.toLowerCase() === stateName.toLowerCase(),
-              );
-
-              if (matchingState) {
-                stateIds.push(matchingState.id);
-              }
-            }
-          }
+        // An unmatched name must not widen the search, so reject it
+        const known = new Set(matching.map((state) => state.name.toLowerCase()));
+        const unknown = args.states.filter((name) => !known.has(name.toLowerCase()));
+        if (unknown.length > 0) {
+          const valid = [...new Set(workflowStates.map((state) => state.name))];
+          throw new Error(
+            `Unknown workflow state(s): ${unknown.join(', ')}. Valid states: ${valid.join(', ') || 'none'}`,
+          );
         }
 
-        // If we found matching state IDs, filter by them
-        if (stateIds.length > 0) {
-          filter.state = { id: { in: stateIds } };
-        }
+        filter.state = { id: { in: matching.map((state) => state.id) } };
       }
 
       // Handle text search
@@ -8035,21 +8010,24 @@ export class LinearService {
 
   /**
    * Get workflow states for a team
-   * @param teamId ID of the team to get workflow states for
+   * @param teamId ID of the team to get workflow states for; all teams when omitted
    * @param includeArchived Whether to include archived states (default: false)
    * @returns Array of workflow states with their details
    */
-  async getWorkflowStates(teamId: string, includeArchived = false) {
+  async getWorkflowStates(teamId?: string, includeArchived = false) {
     try {
       // Use GraphQL to query workflow states for the team
       const response = await this.client.workflowStates({
-        filter: {
-          team: { id: { eq: teamId } },
-        },
+        first: 250,
+        filter: teamId ? { team: { id: { eq: teamId } } } : undefined,
       });
 
       if (!response.nodes || response.nodes.length === 0) {
         return [];
+      }
+
+      while (response.pageInfo.hasNextPage) {
+        await response.fetchNext();
       }
 
       // Filter out archived states if includeArchived is false
